@@ -1,0 +1,32 @@
+.slack-lock-overlay {
+  background-color: #1a1d21;
+}
+
+.slack-lock-overlay-box {
+  spacing: 12px;
+  padding: 24px;
+}
+
+.slack-lock-overlay-icon {
+  icon-size: 64px;
+  color: #d1d2d3;
+}
+
+.slack-lock-overlay-label {
+  color: #d1d2d3;
+  text-align: center;
+  font-size: 16pt;
+}
+
+.slack-lock-overlay-hint {
+  color: #8b8d90;
+  font-size: 11pt;
+}
+
+.slack-lock-entry {
+  width: 240px;
+}
+
+.slack-lock-error {
+  color: #e01e5a;
+}

@@ -1,0 +1,9 @@
+{
+  "uuid": "slack-lock@local",
+  "name": "Slack Lock",
+  "description": "Covers Slack windows and asks for a PIN after Slack has not been used for 1–5 minutes.",
+  "shell-version": ["46"],
+  "settings-schema": "org.gnome.shell.extensions.slack-lock",
+  "session-modes": ["user", "unlock-dialog"],
+  "version": 1
+}

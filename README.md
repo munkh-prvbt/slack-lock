@@ -22,8 +22,11 @@ everything else on screen stays visible.
 gnome-extensions prefs slack-lock@local   # set PIN + timeout
 ```
 
-Slack starts locked after every login. Click the lock cover (or switch to Slack) and type the
-PIN right on it. Esc or a click outside Slack leaves the prompt; the rest of the desktop is never blocked.
+Locking stays off until you set a PIN. Once one is set, Slack starts locked after every login.
+Change or clear the PIN (clearing turns locking off) in the same preferences window.
+
+To unlock, click the lock cover (or switch to Slack) and type the PIN right on it. Esc or a click
+outside Slack leaves the prompt; the rest of the desktop is never blocked.
 
 Logs: `journalctl -f -o cat /usr/bin/gnome-shell`
 

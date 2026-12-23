@@ -28,6 +28,11 @@ Change or clear the PIN (clearing turns locking off) in the same preferences win
 To unlock, click the lock cover (or switch to Slack) and type the PIN right on it. Esc or a click
 outside Slack leaves the prompt; the rest of the desktop is never blocked.
 
+To keep Slack from locking for a while (say, during a huddle), turn off **Slack Lock** in the
+quick settings menu (top-right corner). An open padlock in the top bar shows it's paused. Pausing
+doesn't unlock Slack if it's already locked, and turning it back on starts a fresh countdown.
+Every login starts with locking on.
+
 Logs: `journalctl -f -o cat /usr/bin/gnome-shell`
 
 ## Limitations

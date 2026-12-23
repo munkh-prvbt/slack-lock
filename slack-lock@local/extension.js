@@ -1,5 +1,6 @@
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
+import GObject from 'gi://GObject';
 import Meta from 'gi://Meta';
 import Pango from 'gi://Pango';
 import Shell from 'gi://Shell';
@@ -7,6 +8,7 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+import {QuickToggle, SystemIndicator} from 'resource:///org/gnome/shell/ui/quickSettings.js';
 
 import {checkPin, isPinSet} from './pin.js';
 
@@ -59,6 +61,16 @@ function slackWindows() {
     return global.display.list_all_windows().filter(isSlackWindow);
 }
 
+const LockToggle = GObject.registerClass(
+class LockToggle extends QuickToggle {
+    _init() {
+        super._init({title: 'Slack Lock', iconName: 'system-lock-screen-symbolic', toggleMode: true, checked: true});
+        this.connect('notify::checked', () => {
+            this.subtitle = this.checked ? null : 'Paused';
+        });
+    }
+});
+
 const HINT_IDLE = 'Click to unlock';
 const HINT_PROMPT = 'Enter to unlock · Esc to leave';
 
@@ -72,6 +84,8 @@ export default class SlackLockExtension extends Extension {
         this._slackFocused = isSlackWindow(global.display.focus_window);
         this._lastUsed = GLib.get_monotonic_time();
         this._locked = false;
+        this._paused = false;
+        this._addToggle();
 
         this._focusId = global.display.connect('notify::focus-window', () => this._onFocusChanged());
         this._mapId = global.window_manager.connect('map', () => this._syncOverlays());
@@ -92,12 +106,41 @@ export default class SlackLockExtension extends Extension {
         global.display.disconnect(this._focusId);
         global.window_manager.disconnect(this._mapId);
         this._settings.disconnect(this._pinChangedId);
+        Main.sessionMode.disconnect(this._sessionModeId);
+        this._indicator.quickSettingsItems.forEach(item => item.destroy());
+        this._indicator.destroy();
+        this._indicator = null;
         this._cancelDeferredPrompt();
         this._endPrompt();
         this._removeOverlays();
         this._settings = null;
         this._idleMonitor = null;
         this._overlays = null;
+    }
+
+    _addToggle() {
+        this._indicator = new SystemIndicator();
+        const pausedIcon = this._indicator._addIndicator();
+        pausedIcon.icon_name = 'changes-allow-symbolic';
+        pausedIcon.visible = false;
+
+        const toggle = new LockToggle();
+        toggle.connect('notify::checked', () => {
+            this._paused = !toggle.checked;
+            pausedIcon.visible = this._paused;
+            // Resuming after a long pause shouldn't lock Slack on the spot.
+            if (!this._paused)
+                this._lastUsed = this._now();
+        });
+        this._indicator.quickSettingsItems.push(toggle);
+        Main.panel.statusArea.quickSettings.addExternalIndicator(this._indicator);
+
+        // The lock screen has a quick settings menu too; keep the toggle out of it.
+        const syncVisible = () => {
+            toggle.visible = !Main.sessionMode.isLocked;
+        };
+        this._sessionModeId = Main.sessionMode.connect('updated', syncVisible);
+        syncVisible();
     }
 
     _now() {
@@ -116,7 +159,7 @@ export default class SlackLockExtension extends Extension {
         const timeoutUs = this._settings.get_int('timeout-minutes') * 60 * 1e6;
         if (this._locked)
             this._syncOverlays();
-        else if (isPinSet(this._settings) && this._now() - this._lastUsed > timeoutUs)
+        else if (!this._paused && isPinSet(this._settings) && this._now() - this._lastUsed > timeoutUs)
             this._lock();
         return GLib.SOURCE_CONTINUE;
     }
